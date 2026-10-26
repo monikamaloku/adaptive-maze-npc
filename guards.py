@@ -9,10 +9,16 @@ floor plan, like a real guard would.
   thief, without planning around walls, so it gets stuck. Waits otherwise.
 - ChaseGuard: takes the shortest path to where it last saw/heard the thief,
   and goes back to its post when it has no clue. A strong hand-written guard.
-The learning guard (QGuard) is added in Week 2.
+- QGuard: the learning guard. Looks up its state in the trained Q-table and
+  takes the action with the highest Q-value.
 """
 
+from pathlib import Path
+
+import numpy as np
+
 import config
+from state import encode_state
 from thieves import bfs_next_step
 
 
@@ -63,9 +69,37 @@ class ChaseGuard:
         return config.WAIT if action is None else action
 
 
-def make_guard(name):
-    """Build a guard from its name: random, greedy or chase."""
+class QGuard:
+    """The learning guard: follows the trained Q-table (no learning during play)."""
+
+    name = "q"
+
+    def __init__(self, q_table_path=config.Q_TABLE_PATH, use_memory=True, mistake_rate=0.0):
+        """Load the table. mistake_rate = chance of a random action (used by DDA later)."""
+        if not Path(q_table_path).exists():
+            raise FileNotFoundError(
+                f"No Q-table at {q_table_path}. Train one first: python train.py --make-default")
+        self.q = np.load(q_table_path)
+        self.use_memory = use_memory
+        self.mistake_rate = mistake_rate
+        self.last_state = None          # remembered for the on-screen explanation
+        self.last_was_mistake = False
+
+    def choose_move(self, game, rng):
+        """Best action for the current state (ties at random), or a deliberate mistake."""
+        self.last_state = encode_state(game, self.use_memory)
+        self.last_was_mistake = rng.random() < self.mistake_rate
+        if self.last_was_mistake:
+            return int(rng.integers(len(config.MOVES)))
+        row = self.q[self.last_state]
+        return int(rng.choice(np.flatnonzero(row == row.max())))
+
+
+def make_guard(name, q_table_path=config.Q_TABLE_PATH):
+    """Build a guard from its name: random, greedy, chase or q."""
+    if name == "q":
+        return QGuard(q_table_path)
     return {"random": RandomGuard, "greedy": GreedyGuard, "chase": ChaseGuard}[name]()
 
 
-GUARD_NAMES = ["random", "greedy", "chase"]
+GUARD_NAMES = ["random", "greedy", "chase", "q"]

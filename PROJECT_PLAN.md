@@ -48,10 +48,32 @@ A turn-based stealth game in PyGame on a 9×9 museum floor. The thief (a human, 
 
 ---
 
-## 2. Timeline
+## 2. Timeline (updated 25 Oct 2026: 5-day finish)
 
-| Week | Dates (2026) | Hours | Theme | Milestone at end of week |
-|---|---|---|---|---|
+| Day | Date | What gets done | Your time |
+|---|---|---|---|
+| 1 | Mon 26 Oct | **The learning guard:** RL theory, train, ablation, prove it beats the baselines, learning curve | ~5 h |
+| 2 | Tue 27 Oct | **DDA + new look:** difficulty ladder, new thief/guard/museum graphics, explanation overlay | ~5 h |
+| 3 | Wed 28 Oct | **Experiments + figures:** all report figures and tables from scripts; 20 human games | ~4–5 h |
+| 4 | Thu 29 Oct | **Report draft:** Methodology, Results, Background; diary and AI-use log written up | ~6 h |
+| 5 | Fri 30 Oct | **Finish:** Discussion, Limitations, Ethics; 3-page cut; README; fresh-install test; submit | ~5–6 h |
+| Buffer | 31 Oct – 15 Nov | Overruns only | – |
+
+Week 1 (environment, bots, baselines) was completed on 12–25 Oct.
+
+### Results so far (Day 1, bot opponents, seed 100, 600 games per cell)
+
+| Guard | Escapes: novice | average | expert | Catches: novice | average | expert |
+|---|---|---|---|---|---|---|
+| Chase (best baseline) | 26% | 56% | 79% | 74% | 44% | 21% |
+| Q-learning (S2R2, seed 4) | 4% | 14% | 51% | 96% | 72% | 45% |
+
+Ablation (5 seeds each, mean ± std, expert escape %): S1R1 63 ± 5 · S1R2 54 ± 5 · S2R1 52 ± 3 · S2R2 54 ± 4.
+Memory *or* the escape penalty each cut expert escapes by ~10 points; combining them gave no further gain.
+Hyperparameter sweep (single seed): no α or γ value beat the default by more than the seed-to-seed spread, so α = 0.1, γ = 0.95 were kept.
+Finding: against careful thieves, the learning guard sometimes holds a chokepoint until dawn (timeouts), so **escape rate**, not catch rate, is the main measure.
+
+---|---|---|---|---|
 | 1 | Mon 12 Oct – Sun 18 Oct | ~16 | Setup, redesign, environment, controls, bots | Playable heist; bots play headless; baseline table printed |
 | 2 | Mon 19 Oct – Sun 25 Oct | 18 | State, Q-learning, headless training | Trained Q-table beats baselines; first learning curve |
 | 3 | Mon 26 Oct – Sun 1 Nov | 18 | DDA, overlay, logging, plots, maps | All report figures generated from scripts |
@@ -250,12 +272,12 @@ agent.update(s, a, r, s_next, done)
 | α | 0.1 | How much each experience changes the table |
 | γ | 0.95 | How much future rewards count |
 | ε | 1.0 → 0.05 over the first 70% of episodes | Explore first, then exploit |
-| Episodes per run | 40,000 | One episode = one game (≈2–3 minutes per run) |
+| Episodes per run | 40,000 | One episode = one game (≈1.5 minutes per run) |
 | Max turns | 60 | Dawn |
 | Training seeds | 0–4 | Five runs per configuration |
 | Evaluation seeds | 100–104 | Never used in training |
 
-**Training opponents:** each episode picks a random museum, a random thief bot (novice / average / expert), a random guard post, and random senses (vision from {2, 3, 4, 6}, hearing from {1, 2, 3, 4}), so one guard works at every difficulty level.
+**Training opponents:** each episode picks a random museum, a random thief bot (novice / average / expert), a random guard post, and random senses from the five difficulty levels ((vision, hearing) = (2,1), (3,2), (4,3), (6,4), (8,5)), so one guard works at every level.
 
 ### 4.5 Thief bots and baseline guards
 

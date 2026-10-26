@@ -7,7 +7,7 @@ Every number the game uses lives here, so nothing is hidden in the code
 # --- Grid ---
 GRID_SIZE = 9            # the museum is GRID_SIZE x GRID_SIZE tiles
 CELL_SIZE = 64           # pixels per tile in the PyGame window
-PANEL_HEIGHT = 140       # pixels for the info panel under the museum
+SIDE_PANEL_WIDTH = 330   # pixels for the info panel to the right of the museum
 
 # --- Actions: index -> (row change, col change) ---
 # 0 = Up, 1 = Down, 2 = Left, 3 = Right, 4 = Wait. Used by thief and guard.
@@ -29,22 +29,36 @@ EXPERT_NOISE = 0.05
 
 # --- Headless experiments ---
 BASELINE_GAMES = 600     # games per (guard, thief) pair in the baseline table
-BASELINE_SEED = 0        # random seed, so the table is the same every run
+
+# --- Rewards for the learning guard (one value per guard action) ---
+REWARD_STEP = -1         # every action costs a little, so faster catches are better
+REWARD_WALL = -10        # walked into a wall (stays put)
+REWARD_CATCH = 20        # caught the thief
+ESCAPE_PENALTY = {"R1": 0, "R2": -20}   # R2 makes "the thief got away" explicitly bad
+REWARD_SCHEME = "R2"     # the recommended scheme; R1 is kept for the comparison
+
+# --- State design ---
+DISTANCE_BUCKETS = (1, 3, 6)   # distances 0-1, 2-3, 4-6, 7+ become buckets 0, 1, 2, 3
+STATE_VARIANT = "S2"     # S1 = no memory, S2 = remembers the last sensed position
+
+# --- Q-learning hyperparameters ---
+ALPHA = 0.1              # learning rate: how much one experience changes the table
+GAMMA = 0.95             # discount: how much future rewards count
+EPSILON_START = 1.0      # start fully random (explore)
+EPSILON_END = 0.05       # end mostly greedy (exploit)
+EPSILON_DECAY_FRACTION = 0.7   # epsilon falls linearly over the first 70% of episodes
+EPISODES = 40000         # training games per run
+SNAPSHOT_EPISODES = (1000, 5000)   # also save the Q-table at these points (for maps)
+TRAIN_SEEDS = (0, 1, 2, 3, 4)
+EVAL_SEEDS = (100, 101, 102, 103, 104)   # never used for training
+# Guard senses during training: (vision, hearing) pairs, one picked per game,
+# so the same Q-table works at every difficulty level.
+TRAIN_SENSES = ((2, 1), (3, 2), (4, 3), (6, 4), (8, 5))
+Q_TABLE_PATH = "models/guard_q_table.npy"   # the table play.py and evaluate.py use
 
 # --- Window timing ---
 FPS = 30                 # how many times per second the window is redrawn
 BOT_DELAY_MS = 350       # pause between turns when watching a bot
 GAME_OVER_PAUSE_MS = 1500  # pause before a bot starts the next game
 
-# --- Colours (red, green, blue), used by the renderer ---
-COLOUR_FLOOR = (232, 228, 220)
-COLOUR_WALL = (58, 56, 66)
-COLOUR_EXIT = (110, 190, 120)
-COLOUR_GEM = (240, 190, 40)
-COLOUR_THIEF = (50, 100, 230)
-COLOUR_GUARD = (215, 50, 50)
-COLOUR_VISION = (255, 215, 120)   # tint on tiles the guard can see
-COLOUR_MEMORY = (215, 50, 50)     # ring where the guard thinks the thief is
-COLOUR_GRID_LINE = (200, 196, 188)
-COLOUR_PANEL = (30, 30, 40)
-COLOUR_TEXT = (240, 240, 240)
+# (Colours and artwork sizes live at the top of renderer.py.)

@@ -1,12 +1,13 @@
 """Main entry point: play the heist yourself, or watch a thief bot play.
 
 Examples (type these in the terminal):
-    python play.py                        you play (arrow keys or WASD, Space waits)
-    python play.py --guard chase          you play against the chasing guard
+    python play.py                        you play against the learning guard
+    python play.py --guard chase          you play against the hand-written chasing guard
     python play.py --thief expert         watch the expert thief bot
 """
 
 import argparse
+from pathlib import Path
 
 import numpy as np
 import pygame
@@ -26,11 +27,8 @@ KEY_TO_ACTION = {
     pygame.K_SPACE: 4,
 }
 KEY_TO_LAYOUT = {pygame.K_1: "Gallery", pygame.K_2: "Wings", pygame.K_3: "Vault"}
-RESULT_MESSAGES = {"caught": "CAUGHT! The guard wins",
-                   "escaped": "ESCAPED with the gem!",
-                   "timeout": "DAWN! The heist failed"}
-SENSE_TEXT = {"sees": "Guard SEES the thief", "hears": "Guard HEARD footsteps",
-              "none": "Guard is searching"}
+GUARD_LABELS = {"random": "random guard", "greedy": "greedy guard",
+                "chase": "chase guard", "q": "learning guard"}
 
 
 class Session:
@@ -89,27 +87,14 @@ class Session:
         if self.bot and self.result_recorded and waited:
             self.new_game()
 
-    def panel_lines(self):
-        """The text shown under the museum."""
-        who = "You" if self.bot is None else f"Thief bot: {self.bot.name}"
-        goal = "Escape with it!" if self.game.carrying else "Steal a gem (gold), then reach an EXIT"
-        moves = "Arrows/WASD move, Space waits (silent) | " if self.bot is None else ""
-        return [
-            f"{who} vs guard: {self.guard.name}   Museum: {self.game.layout.name}"
-            f"   Turn {self.game.turn}/{config.MAX_TURNS}",
-            f"Goal: {goal}",
-            f"{SENSE_TEXT[self.game.guard_senses]}   (yellow = what the guard can see)",
-            f"Escapes {self.score['escaped']}   Caught {self.score['caught']}"
-            f"   Failed at dawn {self.score['timeout']}",
-            f"{moves}R restart | 1/2/3 museum | Esc quit",
-        ]
-
-    def banner(self):
-        """Big message when a game is over, otherwise None."""
-        if self.game.status == "running":
-            return None
-        extra = "" if self.bot else " (R)"
-        return RESULT_MESSAGES[self.game.status] + extra
+    def info(self):
+        """What the side panel shows besides the game itself."""
+        return {
+            "who": "You" if self.bot is None else f"{self.bot.name} bot",
+            "guard": GUARD_LABELS[self.guard.name],
+            "score": self.score,
+            "human": self.bot is None,
+        }
 
     def run(self):
         """The main loop: read keys, update, draw, about 30 times a second."""
@@ -122,7 +107,7 @@ class Session:
                 elif event.type == pygame.KEYDOWN:
                     keep_going = self.handle_key(event.key)
             self.update(pygame.time.get_ticks())
-            self.renderer.draw(self.game, self.panel_lines(), self.banner())
+            self.renderer.draw(self.game, self.info())
             clock.tick(config.FPS)
         pygame.quit()
 
@@ -131,7 +116,8 @@ def parse_args():
     """Read the command-line options."""
     parser = argparse.ArgumentParser(description="Play Museum Heist.")
     parser.add_argument("--thief", choices=["human"] + THIEF_NAMES, default="human")
-    parser.add_argument("--guard", choices=GUARD_NAMES, default="random")
+    default_guard = "q" if Path(config.Q_TABLE_PATH).exists() else "chase"
+    parser.add_argument("--guard", choices=GUARD_NAMES, default=default_guard)
     parser.add_argument("--layout", choices=list(LAYOUTS), default="Gallery")
     parser.add_argument("--delay", type=int, default=config.BOT_DELAY_MS,
                         help="milliseconds between bot moves")

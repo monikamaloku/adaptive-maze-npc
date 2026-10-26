@@ -37,10 +37,21 @@ def test_guards_without_a_clue_do_not_chase():
     assert make_guard("greedy").choose_move(game, rng) == config.WAIT
 
 
-def test_every_guard_returns_a_valid_action():
-    """Each guard gives an action number 0-4."""
+def test_every_baseline_guard_returns_a_valid_action():
+    """Each baseline guard gives an action number 0-4."""
     rng = np.random.default_rng(0)
     game = HeistGame("Vault")
     game.last_known = (0, 4)
     for name in GUARD_NAMES:
-        assert make_guard(name).choose_move(game, rng) in range(5)
+        if name != "q":
+            assert make_guard(name).choose_move(game, rng) in range(5)
+
+
+def test_q_guard_follows_its_table(tmp_path):
+    """A Q-table that strongly prefers Wait makes the guard wait in every state."""
+    table = np.zeros((1000, 5))
+    table[:, config.WAIT] = 1.0
+    np.save(tmp_path / "q.npy", table)
+    game = HeistGame("Gallery")
+    guard = make_guard("q", tmp_path / "q.npy")
+    assert guard.choose_move(game, np.random.default_rng(0)) == config.WAIT
