@@ -6,14 +6,19 @@ Every number the game uses lives here, so nothing is hidden in the code
 
 # --- Grid ---
 GRID_SIZE = 9            # the museum is GRID_SIZE x GRID_SIZE tiles
-CELL_SIZE = 64           # pixels per tile in the PyGame window
-SIDE_PANEL_WIDTH = 330   # pixels for the info panel to the right of the museum
+CELL_SIZE = 68           # pixels per tile in the PyGame window
+SIDE_PANEL_WIDTH = 270   # pixels for the info panel to the right of the museum
+MIND_PANEL_WIDTH = 290   # pixels for the "how the guard thinks" panel (Tab toggles it)
 
 # --- Actions: index -> (row change, col change) ---
 # 0 = Up, 1 = Down, 2 = Left, 3 = Right, 4 = Wait. Used by thief and guard.
 MOVES = [(-1, 0), (1, 0), (0, -1), (0, 1), (0, 0)]
 ACTION_NAMES = ["Up", "Down", "Left", "Right", "Wait"]
 WAIT = 4
+
+# --- Treasures: layout letter -> (name, points) ---
+# The thief may steal as many as it dares; it scores their points only if it escapes.
+TREASURES = {"J": ("crown jewels", 500), "A": ("painting", 300), "V": ("vase", 100)}
 
 # --- Game length ---
 MAX_TURNS = 60           # "dawn": if the thief hasn't escaped by now, the heist fails
@@ -22,10 +27,13 @@ MAX_TURNS = 60           # "dawn": if the thief hasn't escaped by now, the heist
 VISION_RADIUS = 4        # sees the thief within this many steps, if no wall is in the way
 HEARING_RADIUS = 3       # hears the thief moving within this many steps, even through walls
 
-# --- Thief bots: chance of making a random move instead of the planned one ---
+# --- Thief bots: chance of making a random move instead of the planned one,
+#     and how many treasures each tries to steal before heading for an exit ---
 NOVICE_NOISE = 0.30
 AVERAGE_NOISE = 0.10
 EXPERT_NOISE = 0.05
+NOVICE_GREED, AVERAGE_GREED, EXPERT_GREED = 1, 2, 3
+EXPERT_SAFETY_MARGIN = 2   # the expert only goes for another treasure if it gets there 2+ steps before the guard
 
 # --- Headless experiments ---
 BASELINE_GAMES = 600     # games per (guard, thief) pair in the baseline table
@@ -62,3 +70,19 @@ BOT_DELAY_MS = 350       # pause between turns when watching a bot
 GAME_OVER_PAUSE_MS = 1500  # pause before a bot starts the next game
 
 # (Colours and artwork sizes live at the top of renderer.py.)
+
+# --- Dynamic difficulty adjustment (DDA) ---
+# Each level changes the guard's senses, how often it makes a random mistake,
+# and its speed (0.5 = moves every other turn, 1.5 = an extra move every 2nd turn).
+DDA_LEVELS = (
+    {"name": "Very Easy", "vision": 2, "hearing": 1, "mistake_rate": 0.50, "speed": 0.5},
+    {"name": "Easy",      "vision": 3, "hearing": 2, "mistake_rate": 0.25, "speed": 1.0},
+    {"name": "Normal",    "vision": 4, "hearing": 3, "mistake_rate": 0.10, "speed": 1.0},
+    {"name": "Hard",      "vision": 6, "hearing": 4, "mistake_rate": 0.00, "speed": 1.0},
+    {"name": "Very Hard", "vision": 8, "hearing": 5, "mistake_rate": 0.00, "speed": 1.5},
+)
+DDA_START_LEVEL = 3      # levels are numbered 1-5; start at Normal
+DDA_WINDOW = 10          # difficulty indicator: thief escape rate over the last 10 games
+DDA_TARGET_LOW = 0.40    # target band 40%-60%
+DDA_TARGET_HIGH = 0.60
+DDA_COOLDOWN = 5         # at least 5 games between level changes

@@ -1,0 +1,17 @@
+session,game,player,guard,layout,dda,level,result,escaped,turns,escape_rate,level_after
+20261028_151914,1,expert,chase,Wings,on,3,escaped,1,20,1.0,3
+20261028_151914,2,expert,chase,Wings,on,3,escaped,1,13,1.0,3
+20261028_151914,3,expert,chase,Wings,on,3,caught,0,14,0.667,3
+20261028_151914,4,expert,chase,Wings,on,3,escaped,1,13,0.75,3
+20261028_151914,5,expert,chase,Wings,on,3,caught,0,11,0.6,3
+20261028_151914,6,expert,chase,Wings,on,3,escaped,1,13,0.667,3
+20261028_151914,7,expert,chase,Wings,on,3,escaped,1,18,0.714,3
+20261028_151914,8,expert,chase,Wings,on,3,escaped,1,17,0.75,3
+20261028_151914,9,expert,chase,Wings,on,3,escaped,1,13,0.778,3
+20261028_151914,10,expert,chase,Wings,on,3,escaped,1,18,0.8,4
+20261028_151914,11,expert,chase,Wings,on,4,escaped,1,14,0.8,4
+20261028_151914,12,expert,chase,Wings,on,4,escaped,1,13,0.8,4
+20261028_151914,13,expert,chase,Wings,on,4,escaped,1,13,0.9,4
+20261028_151914,14,expert,chase,Wings,on,4,escaped,1,15,0.9,4
+20261028_151914,15,expert,chase,Wings,on,4,escaped,1,19,1.0,5
+20261028_151914,16,expert,chase,Wings,on,5,caught,0,5,0.9,5

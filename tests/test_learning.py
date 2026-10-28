@@ -51,11 +51,11 @@ def test_memory_only_matters_in_S2():
     assert "no clue" in describe_state(encode_state(game, use_memory=False))
 
 
-def test_gem_stolen_changes_the_state():
+def test_loot_taken_changes_the_state():
     """The silent alarm is part of the state."""
     game = HeistGame("Gallery")
     before = encode_state(game)
-    game.carrying = True
+    game.loot = ["A"]
     assert encode_state(game) != before
 
 

@@ -6,6 +6,7 @@ Examples:
     python evaluate.py --q-table models/q_S1R1_seed0.npy   evaluate a specific Q-table
     python evaluate.py --ablation           all 20 trained tables: mean ± std per config
     python evaluate.py --tuning             the alpha/gamma sweep tables
+    python evaluate.py --report             baseline comparison with error bars, for the report figure
 
 Evaluation uses seed 100 by default: a seed never used in training.
 """
@@ -17,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 import config
-from env import HeistGame
+from env import HeistGame, play_turn
 from guards import GUARD_NAMES, QGuard, make_guard
 from layouts import LAYOUTS
 from thieves import make_thief
@@ -25,28 +26,28 @@ from thieves import make_thief
 BOT_NAMES = ["novice", "average", "expert"]
 
 
-def play_one_game(game, thief, guard, rng, layout_name):
+def play_one_game(game, thief, guard, rng, layout_name, speed=1.0):
     """Play one full game with no window and return how it ended."""
     game.reset(layout_name, rng)
     while game.status == "running":
-        game.move_thief(thief.choose_move(game, rng))
-        if game.status != "running":
-            break
-        game.update_senses()
-        game.move_guard(guard.choose_move(game, rng))
-        game.end_turn()
+        play_turn(game, thief.choose_move(game, rng), guard, rng, speed)
     return game.status
 
 
 def run_games(n, thief, guard, rng, layout_names=None):
-    """Play n games, cycling through the layouts. Return the rate of each result."""
+    """Play n games, cycling through the layouts. Return the rate of each result,
+    plus "points": the thief's average banked points per game (0 unless it escapes)."""
     counts = {"caught": 0, "escaped": 0, "timeout": 0}
+    points = 0
     layout_names = layout_names or list(LAYOUTS)
     game = HeistGame(layout_names[0])
     for i in range(n):
         layout = layout_names[i % len(layout_names)]
         counts[play_one_game(game, thief, guard, rng, layout)] += 1
-    return {result: count / n for result, count in counts.items()}
+        points += game.score
+    rates = {result: count / n for result, count in counts.items()}
+    rates["points"] = points / n
+    return rates
 
 
 def available_guards(q_table_path):
@@ -72,11 +73,12 @@ def print_table(n_games, seed, q_table_path, layout_names=None):
 
 
 def score_table(path, use_memory, n_games, seed):
-    """Catch and escape rate (in %) of one Q-table against each thief bot."""
+    """Catch rate, escape rate (in %) and thief points per game of one Q-table against each thief bot."""
     guard = QGuard(path, use_memory=use_memory)
     rng = np.random.default_rng(seed)
     rates = [run_games(n_games, make_thief(bot), guard, rng) for bot in BOT_NAMES]
-    return [100 * r["caught"] for r in rates], [100 * r["escaped"] for r in rates]
+    return ([100 * r["caught"] for r in rates], [100 * r["escaped"] for r in rates],
+            [r["points"] for r in rates])
 
 
 def print_ablation(n_games, seed):
@@ -90,8 +92,8 @@ def print_ablation(n_games, seed):
         if not paths:
             continue
         scores = [score_table(p, config_name.startswith("S2"), n_games, seed) for p in paths]
-        catch = np.array([c for c, _ in scores])
-        escape = np.array([e for _, e in scores])
+        catch = np.array([c for c, _, _ in scores])
+        escape = np.array([e for _, e, _ in scores])
         fmt = lambda a: " / ".join(f"{m:.0f}±{s:.0f}" for m, s in zip(a.mean(0), a.std(0)))
         print(f"{config_name:<8}{fmt(catch):<40}{fmt(escape)}")
         out_rows.append([config_name, len(paths)] + list(catch.mean(0).round(1)) +
@@ -114,9 +116,47 @@ def print_tuning(n_games, seed):
     for label, name in runs:
         path = Path("models") / name
         if path.exists():
-            catch, escape = score_table(path, True, n_games, seed)
+            catch, escape, _ = score_table(path, True, n_games, seed)
             print(f"{label:<34}{' / '.join(f'{c:.0f}' for c in catch):<28}"
                   f"{' / '.join(f'{e:.0f}' for e in escape)}")
+
+
+def report_baselines(n_games=300):
+    """Escape and catch rates with spread, for Fig B: baselines over 5 evaluation seeds,
+    the learning guard over its 5 training seeds (S2R2). Saves results/summary_baselines.csv."""
+    rows = []
+    for guard_name in ("random", "greedy", "chase", "q"):
+        scores = []
+        if guard_name == "q":
+            for seed in config.TRAIN_SEEDS:
+                path = Path("models") / f"q_S2R2_seed{seed}.npy"
+                if path.exists():
+                    scores.append(score_table(path, True, n_games, config.EVAL_SEEDS[0]))
+        else:
+            for seed in config.EVAL_SEEDS:
+                rng = np.random.default_rng(seed)
+                rates = [run_games(n_games, make_thief(b), make_guard(guard_name), rng) for b in BOT_NAMES]
+                scores.append(([100 * r["caught"] for r in rates], [100 * r["escaped"] for r in rates],
+                               [r["points"] for r in rates]))
+        if not scores:
+            continue
+        catch = np.array([c for c, _, _ in scores])
+        escape = np.array([e for _, e, _ in scores])
+        points = np.array([p for _, _, p in scores])
+        for i, bot in enumerate(BOT_NAMES):
+            rows.append([guard_name, bot, len(scores), round(escape[:, i].mean(), 1), round(escape[:, i].std(), 1),
+                         round(catch[:, i].mean(), 1), round(catch[:, i].std(), 1),
+                         round(points[:, i].mean(), 1), round(points[:, i].std(), 1)])
+            print(f"{guard_name:<8}{bot:<9} escape {escape[:, i].mean():5.1f} ± {escape[:, i].std():4.1f}"
+                  f"   catch {catch[:, i].mean():5.1f} ± {catch[:, i].std():4.1f}"
+                  f"   thief points/game {points[:, i].mean():5.0f} ± {points[:, i].std():3.0f}   (n={len(scores)})")
+    Path("results").mkdir(exist_ok=True)
+    with open(Path("results") / "summary_baselines.csv", "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["guard", "thief", "runs", "escape_mean", "escape_std", "catch_mean", "catch_std",
+                         "points_mean", "points_std"])
+        writer.writerows(rows)
+    print("\nSaved results/summary_baselines.csv")
 
 
 def parse_args():
@@ -128,6 +168,7 @@ def parse_args():
     parser.add_argument("--by-museum", action="store_true")
     parser.add_argument("--ablation", action="store_true")
     parser.add_argument("--tuning", action="store_true")
+    parser.add_argument("--report", action="store_true")
     return parser.parse_args()
 
 
@@ -138,6 +179,8 @@ if __name__ == "__main__":
         print_ablation(300, args.seed)
     elif args.tuning:
         print_tuning(300, args.seed)
+    elif args.report:
+        report_baselines()
     elif args.by_museum:
         print(header)
         for name in LAYOUTS:

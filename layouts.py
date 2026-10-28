@@ -2,9 +2,12 @@
 
 A layout is written as text:
     .  floor        #  wall
+    T  statue       B  bench          (decorations: they block movement like walls)
     S  thief start  P  guard post (the guard starts at one of these, picked at random)
-    G  gem          X  exit
-The thief must steal ONE of the two gems, then leave by EITHER exit.
+    J  crown jewels (500 points)  A  painting (300)  V  vase (100)
+    X  exit
+The thief steals as many treasures as it dares, then leaves by EITHER exit.
+It needs at least one treasure to escape, and scores their points only if it gets out.
 """
 
 from collections import deque
@@ -15,39 +18,44 @@ import config
 
 LAYOUTS = {
     "Gallery": [
-        "....S....",
+        "V...S...V",
         ".##.#.##.",
-        ".#G.P.G#.",
-        ".##.#.##.",
-        "P.......P",
-        ".#.###.#.",
+        ".#A.P.A#.",
+        ".##.T.##.",
+        "P...J...P",
+        ".#B###B#.",
         ".#.....#.",
         ".##.#.##.",
         "X...#...X",
     ],
     "Wings": [
-        "S...#....",
+        "S...#...A",
         ".##.#.##.",
-        ".#G.#.P#.",
+        ".#V.#.P#.",
+        ".#..T..#.",
+        ".P...P..V",
         ".#..#..#.",
-        ".P...P...",
-        ".#..#..#.",
-        ".#..#.G#.",
+        ".#A.#.J#.",
         ".##.#.##.",
-        "X...#...X",
+        "X...#..BX",
     ],
     "Vault": [
-        "X...S...X",
+        "....S....",
         ".##.#.##.",
-        ".#.....#.",
+        ".#VT.TV#.",
         ".#.#.#.#.",
-        "P..#P#..P",
+        "X..#P#..X",
         ".#.#.#.#.",
-        ".#.....#.",
+        ".#A...A#.",
         ".##.#.##.",
-        "G...#...G",
+        "P...J...P",
     ],
 }
+
+# Names shown on screen (the short names above are used on the command line).
+DISPLAY_NAMES = {"Gallery": "Grand Gallery", "Wings": "Twin Wings", "Vault": "The Vault"}
+DECOR = {"T": "statue", "B": "bench"}
+WALL_CHARS = "#" + "".join(DECOR)
 
 
 class Layout:
@@ -56,19 +64,29 @@ class Layout:
     def __init__(self, name):
         """Read the text layout called `name`."""
         self.name = name
+        self.display_name = DISPLAY_NAMES.get(name, name)
         rows = LAYOUTS[name]
-        self.grid = np.array([[1 if ch == "#" else 0 for ch in row] for row in rows])
-        self.gems, self.exits, self.guard_posts = [], [], []
+        self.grid = np.array([[1 if ch in WALL_CHARS else 0 for ch in row] for row in rows])
+        self.treasures = {}                 # tile -> letter (J, A or V)
+        self.decor = {}                     # tile -> "statue" or "bench"
+        self.exits, self.guard_posts = [], []
         for r, row in enumerate(rows):
             for c, ch in enumerate(row):
                 if ch == "S":
                     self.thief_start = (r, c)
                 elif ch == "P":
                     self.guard_posts.append((r, c))
-                elif ch == "G":
-                    self.gems.append((r, c))
+                elif ch in config.TREASURES:
+                    self.treasures[(r, c)] = ch
+                elif ch in DECOR:
+                    self.decor[(r, c)] = DECOR[ch]
                 elif ch == "X":
                     self.exits.append((r, c))
+
+    @property
+    def total_value(self):
+        """Points for stealing everything in this museum."""
+        return sum(config.TREASURES[k][1] for k in self.treasures.values())
 
 
 def bfs_distances(grid, start, blocked=None):
@@ -91,9 +109,9 @@ def bfs_distances(grid, start, blocked=None):
 
 
 def validate_layout(layout):
-    """Check for 2 gems, 2 exits, at least 1 guard post, and that every floor tile is reachable."""
-    if len(layout.gems) != 2 or len(layout.exits) != 2:
-        return False, "needs exactly 2 gems and 2 exits"
+    """Check for 5 treasures, 2 exits, at least 1 guard post, and that every floor tile is reachable."""
+    if len(layout.treasures) != 5 or len(layout.exits) != 2:
+        return False, "needs exactly 5 treasures and 2 exits"
     if not layout.guard_posts:
         return False, "needs at least 1 guard post"
     reachable = bfs_distances(layout.grid, layout.thief_start)
@@ -107,5 +125,5 @@ if __name__ == "__main__":
     for name in LAYOUTS:
         layout = Layout(name)
         ok, message = validate_layout(layout)
-        print(f"{name}: {message}")
+        print(f"{layout.display_name} ({name}): {message}, {layout.total_value} points on display")
         print("\n".join(" ".join(row) for row in LAYOUTS[name]), "\n")

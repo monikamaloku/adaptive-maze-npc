@@ -5,14 +5,14 @@ floor plan. It never uses the thief's true position unless the guard can see
 or hear it right now. Every feature is relative ("path goes Left, 2-3 steps"),
 so one Q-table works in all three museums.
 
-    state = (thief_cue * 2 + gem_stolen) * 20 + likely_target      -> 0 ... 999
+    state = (thief_cue * 2 + loot_taken) * 20 + likely_target      -> 0 ... 999
 
 thief_cue (25 values)
     0-15   SEES the thief: first step toward it (4) x distance bucket (4)
     16-19  HEARS footsteps: rough direction (Up, Down, Left, Right)
     20-23  REMEMBERS where it last sensed the thief: first step toward that spot
     24     NO CLUE
-gem_stolen (2 values): the silent alarm, 0 = no, 1 = yes
+loot_taken (2 values): the silent alarm, 0 = nothing stolen yet, 1 = at least one treasure gone
 likely_target (20 values): first step toward the place the thief is most likely
     heading (4 moves, or 4 = "already here") x distance bucket (4)
 """
@@ -48,7 +48,7 @@ def first_step(game, goal):
 
 
 def likely_target(game, use_memory=True):
-    """The gem (or exit, once a gem is stolen) closest to where the thief was last sensed.
+    """The treasure (or exit, once anything is stolen) closest to where the thief was last sensed.
 
     Without memory (S1) only a thief sensed right now counts. With no clue at
     all, the guard assumes the thief is still near the entrance.
@@ -59,7 +59,7 @@ def likely_target(game, use_memory=True):
         reference = game.thief_pos
     else:
         reference = game.layout.thief_start
-    targets = game.exits if game.carrying else game.gems
+    targets = game.exits if game.carrying else game.treasures
     return min(targets, key=lambda t: game.distances_to(t).get(reference, 99))
 
 
@@ -103,4 +103,4 @@ def describe_state(index):
     step, bucket = divmod(target_part, 4)
     target = "at the likely target" if step == config.WAIT else \
         f"likely target {ranges[bucket]} steps, path {names[step]}"
-    return f"{thief} | gem stolen: {'yes' if stolen else 'no'} | {target}"
+    return f"{thief} | loot taken: {'yes' if stolen else 'no'} | {target}"

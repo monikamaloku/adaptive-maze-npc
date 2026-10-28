@@ -28,16 +28,50 @@ def test_edge_of_grid_acts_as_a_wall():
     assert game.guard_wall_hits == 1
 
 
-def test_stepping_on_a_gem_picks_it_up():
-    """Gallery has a gem at (2, 2); stepping on it means carrying."""
+def test_stepping_on_a_treasure_picks_it_up():
+    """Gallery has a painting at (2, 2); stepping on it puts it in the bag."""
     game = HeistGame("Gallery")
     game.thief_pos = (2, 3)
     game.move_thief(LEFT)
     assert game.carrying
-    assert (2, 2) not in game.gems
+    assert game.loot == ["A"]
+    assert (2, 2) not in game.treasures
 
 
-def test_exit_without_a_gem_does_not_count():
+def test_thief_can_steal_several_treasures():
+    """Each treasure adds its points to the bag; points only count after escaping."""
+    game = HeistGame("Gallery")
+    game.thief_pos = (2, 3)
+    game.move_thief(LEFT)                  # painting, 300
+    game.thief_pos = (4, 3)
+    game.move_thief(RIGHT)                 # crown jewels, 500
+    assert game.loot_value == 800
+    assert game.score == 0                 # not out yet
+    game.thief_pos = (7, 0)
+    game.move_thief(DOWN)
+    assert game.status == "escaped" and game.score == 800
+
+
+def test_caught_thief_scores_nothing():
+    """Getting caught loses the whole bag."""
+    game = HeistGame("Gallery")
+    game.loot = ["J", "A"]
+    game.thief_pos, game.guard_pos = (4, 2), (4, 3)
+    game.move_guard(LEFT)
+    assert game.status == "caught" and game.score == 0
+
+
+def test_every_museum_has_five_treasures_and_decorations():
+    """All three museums pass the layout check and contain statues or benches."""
+    from layouts import LAYOUTS, Layout, validate_layout
+    for name in LAYOUTS:
+        layout = Layout(name)
+        assert validate_layout(layout)[0]
+        assert layout.decor
+        assert all(layout.grid[tile] == 1 for tile in layout.decor)   # decor blocks movement
+
+
+def test_exit_without_loot_does_not_count():
     """Reaching an exit empty-handed is not an escape."""
     game = HeistGame("Gallery")
     game.thief_pos = (7, 0)
@@ -45,10 +79,10 @@ def test_exit_without_a_gem_does_not_count():
     assert game.status == "running"
 
 
-def test_exit_with_a_gem_means_escaped():
-    """Reaching an exit while carrying a gem wins the game for the thief."""
+def test_exit_with_loot_means_escaped():
+    """Reaching an exit with at least one treasure wins the game for the thief."""
     game = HeistGame("Gallery")
-    game.thief_pos, game.carrying = (7, 0), True
+    game.thief_pos, game.loot = (7, 0), ["A"]
     game.move_thief(DOWN)
     assert game.status == "escaped"
 

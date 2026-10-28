@@ -1,4 +1,4 @@
-"""The game rules: moves, stealing, escaping, catching, and what the guard senses.
+"""The game rules: moves, stealing treasures, escaping, catching, and what the guard senses.
 
 This file never imports PyGame. Keeping the rules separate from the drawing
 means bots can play thousands of games with no window (headless training),
@@ -20,6 +20,15 @@ def manhattan(a, b):
     return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
 
+def guard_moves_this_turn(turn, speed):
+    """How many moves the guard gets this turn: speed 0.5 -> 1,0,1,0...; 1.5 -> 1,2,1,2..."""
+    if speed < 1:
+        return 1 if turn % 2 == 0 else 0
+    if speed > 1:
+        return 2 if turn % 2 == 1 else 1
+    return 1
+
+
 def line_of_sight(grid, a, b):
     """True if no wall tile lies on the straight line between tiles a and b."""
     (r0, c0), (r1, c1) = a, b
@@ -34,7 +43,7 @@ def line_of_sight(grid, a, b):
 
 
 class HeistGame:
-    """One night at the museum: positions, the gem, the turn count, and the result."""
+    """One night at the museum: positions, the treasures, the turn count, and the result."""
 
     def __init__(self, layout_name="Gallery", vision=config.VISION_RADIUS,
                  hearing=config.HEARING_RADIUS):
@@ -57,9 +66,9 @@ class HeistGame:
         posts = self.layout.guard_posts
         self.guard_post = posts[int(rng.integers(len(posts)))] if rng is not None else posts[0]
         self.guard_pos = self.guard_post
-        self.gems = list(self.layout.gems)       # gems still on display
+        self.treasures = list(self.layout.treasures)   # tiles of treasures still on display
         self.exits = self.layout.exits
-        self.carrying = False                    # does the thief hold a gem?
+        self.loot = []                           # letters of the treasures stolen so far
         self.turn = 0
         self.status = "running"   # "running", "caught", "escaped" or "timeout"
         self.thief_moved = False                 # moving makes noise; waiting is silent
@@ -87,7 +96,7 @@ class HeistGame:
         return [a for a in range(len(config.MOVES)) if not self.move(pos, a)[1]]
 
     def move_thief(self, action):
-        """Move the thief, then check for a catch, a gem pick-up and an escape."""
+        """Move the thief, then check for a catch, a treasure pick-up and an escape."""
         if self.status != "running":
             return
         old_pos = self.thief_pos
@@ -95,9 +104,9 @@ class HeistGame:
         self.thief_moved = self.thief_pos != old_pos
         if self.thief_pos == self.guard_pos:
             self.status = "caught"
-        elif not self.carrying and self.thief_pos in self.gems:
-            self.gems.remove(self.thief_pos)
-            self.carrying = True                 # silent alarm: the guard is told
+        elif self.thief_pos in self.treasures:
+            self.treasures.remove(self.thief_pos)
+            self.loot.append(self.layout.treasures[self.thief_pos])   # silent alarm: the guard is told
         elif self.carrying and self.thief_pos in self.exits:
             self.status = "escaped"
 
@@ -117,6 +126,22 @@ class HeistGame:
         self.turn += 1
         if self.status == "running" and self.turn >= config.MAX_TURNS:
             self.status = "timeout"
+
+    # ----- loot and score -----
+    @property
+    def carrying(self):
+        """True once the thief holds at least one treasure (this trips the silent alarm)."""
+        return bool(self.loot)
+
+    @property
+    def loot_value(self):
+        """Points of everything in the thief's bag right now."""
+        return sum(config.TREASURES[k][1] for k in self.loot)
+
+    @property
+    def score(self):
+        """Points the thief banks: the bag's value if it escaped, otherwise 0."""
+        return self.loot_value if self.status == "escaped" else 0
 
     # ----- what the guard senses -----
     def guard_can_see(self):
@@ -160,7 +185,7 @@ class HeistGame:
         return self._distance_cache[goal]
 
     def as_text(self):
-        """The board as text: T thief, P guard, G gem, X exit, # wall, . floor."""
+        """The board as text: T thief, P guard, J/A/V treasures, X exit, # wall, . floor."""
         rows = []
         for r in range(config.GRID_SIZE):
             symbols = []
@@ -170,8 +195,8 @@ class HeistGame:
                     symbols.append("P")
                 elif tile == self.thief_pos:
                     symbols.append("T")
-                elif tile in self.gems:
-                    symbols.append("G")
+                elif tile in self.treasures:
+                    symbols.append(self.layout.treasures[tile])
                 elif tile in self.exits:
                     symbols.append("X")
                 else:
@@ -180,13 +205,29 @@ class HeistGame:
         return "\n".join(rows)
 
 
+def play_turn(game, thief_action, guard, rng, speed=1.0):
+    """One full turn: the thief moves, the guard senses, then the guard moves
+    (0, 1 or 2 times depending on speed), then the turn ends."""
+    game.move_thief(thief_action)
+    if game.status != "running":
+        return
+    game.update_senses()
+    for move in range(guard_moves_this_turn(game.turn, speed)):
+        if move > 0:
+            game.update_senses()            # a second move starts from a new spot
+        game.move_guard(guard.choose_move(game, rng))
+        if game.status != "running":
+            return
+    game.end_turn()
+
+
 def play_in_terminal():
     """Play one game by typing w/a/s/d (or x to wait). The guard moves randomly for now."""
     keys = {"w": 0, "s": 1, "a": 2, "d": 3, "x": 4}
     rng = np.random.default_rng()
     game = HeistGame("Gallery")
     while game.status == "running":
-        bag = "carrying a gem" if game.carrying else "no gem yet"
+        bag = f"bag worth {game.loot_value} points" if game.carrying else "nothing stolen yet"
         print(f"\n{game.as_text()}\nTurn {game.turn}/{config.MAX_TURNS}, {bag}")
         key = input("Move with w/a/s/d, x to wait, q to quit, then Enter: ").strip().lower()
         if key == "q":
@@ -198,7 +239,7 @@ def play_in_terminal():
         game.update_senses()
         game.move_guard(int(rng.integers(5)))
         game.end_turn()
-    print(f"\n{game.as_text()}\nGame over: {game.status}")
+    print(f"\n{game.as_text()}\nGame over: {game.status}, score {game.score}")
 
 
 if __name__ == "__main__":

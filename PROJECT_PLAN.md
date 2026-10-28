@@ -23,7 +23,7 @@ The NPC is called **the guard**. The human or bot is called **the thief**.
 
 Week 1 testing of the maze chase showed a structural problem: an expert player who avoids the guard escaped **100%** of games, even against a guard with a perfect map and shortest-path chasing. When both move at the same speed and the maze has loops, a careful evader can always slip away (a known result from pursuit-evasion games). The learning guard therefore had almost no room to beat the baselines against strong players, and the only way to make the game harder for them was a speed boost.
 
-The heist fixes this by giving the thief **objectives it must visit** (a gem, then an exit). A smart guard can now *intercept* instead of only chasing, which is where learning pays off. A prototype confirmed this before we committed:
+The heist fixes this by giving the thief **objectives it must visit** (treasures, then an exit). A smart guard can now *intercept* instead of only chasing, which is where learning pays off. A prototype confirmed this before we committed:
 
 | Guard (average over 3 museums, bots) | Catches novice | Catches average | Catches expert |
 |---|---|---|---|
@@ -44,7 +44,7 @@ The spec says **15 November 2025**, which looks like a typo for 2026. This plan 
 
 ## 1. The project in one paragraph
 
-A turn-based stealth game in PyGame on a 9×9 museum floor. The thief (a human, or a scripted bot) must steal one of two gems and escape through one of two exits before dawn (60 turns). The guard sees only along unblocked lines within a vision radius, hears footsteps within a hearing radius (waiting is silent), remembers where it last sensed the thief, and is told by a silent alarm when a gem is taken. Its behaviour is a Q-table learned from scratch with NumPy over tens of thousands of headless games against thief bots. During play, a DDA controller watches the thief's escape rate over the last 10 games and moves the guard up or down a difficulty ladder (vision, hearing, mistake rate, speed) to keep that rate between 40% and 60%. A live overlay, policy arrow maps and "where the guard waits" heat maps show what it learned and why it acts as it does.
+A turn-based stealth game in PyGame on a 9×9 museum floor. The thief (a human, or a scripted bot) steals as many of five treasures as it dares (vases 100, paintings 300, crown jewels 500 points) and must escape through one of two exits before dawn (60 turns) to bank them. The guard sees only along unblocked lines within a vision radius, hears footsteps within a hearing radius (waiting is silent), remembers where it last sensed the thief, and is told by a silent alarm once any treasure is taken. Its behaviour is a Q-table learned from scratch with NumPy over tens of thousands of headless games against thief bots. During play, a DDA controller watches the thief's escape rate over the last 10 games and moves the guard up or down a difficulty ladder (vision, hearing, mistake rate, speed) to keep that rate between 40% and 60%. A live overlay, policy arrow maps and "where the guard waits" heat maps show what it learned and why it acts as it does.
 
 ---
 
@@ -61,17 +61,26 @@ A turn-based stealth game in PyGame on a 9×9 museum floor. The thief (a human, 
 
 Week 1 (environment, bots, baselines) was completed on 12–25 Oct.
 
-### Results so far (Day 1, bot opponents, seed 100, 600 games per cell)
+### Results (re-run 28 Oct after the multi-treasure rework; bot opponents)
 
-| Guard | Escapes: novice | average | expert | Catches: novice | average | expert |
-|---|---|---|---|---|---|---|
-| Chase (best baseline) | 26% | 56% | 79% | 74% | 44% | 21% |
-| Q-learning (S2R2, seed 4) | 4% | 14% | 51% | 96% | 72% | 45% |
+Since 28 Oct each museum has 5 treasures (jewels 500, paintings 300, vases 100), plus statues and benches as obstacles. The thief escapes with at least one treasure and banks their points. The museums were re-tuned by simulation and every experiment was re-run; these numbers replace the earlier Day 1 and Day 2 ones.
 
-Ablation (5 seeds each, mean ± std, expert escape %): S1R1 63 ± 5 · S1R2 54 ± 5 · S2R1 52 ± 3 · S2R2 54 ± 4.
-Memory *or* the escape penalty each cut expert escapes by ~10 points; combining them gave no further gain.
-Hyperparameter sweep (single seed): no α or γ value beat the default by more than the seed-to-seed spread, so α = 0.1, γ = 0.95 were kept.
-Finding: against careful thieves, the learning guard sometimes holds a chokepoint until dawn (timeouts), so **escape rate**, not catch rate, is the main measure.
+| Guard (5 seeds, 300 games per cell) | Escapes: novice | average | expert | Thief points/game vs expert |
+|---|---|---|---|---|
+| Chase (best baseline) | 28.4 ± 2.4% | 59.0 ± 1.6% | 71.7 ± 1.7% | 367 |
+| Q-learning (S2R2) | 19.2 ± 2.0% | 21.5 ± 2.0% | 49.1 ± 6.3% | 364 |
+
+Ablation (expert / average escape %): S1R1 54±6 / 29±8 · S1R2 50±8 / 18±6 · S2R1 56±6 / 44±12 · S2R2 49±6 / 22±2 (most consistent).
+Hyperparameter sweep: no α or γ beat the default beyond seed noise; the defaults were kept.
+Timeouts (dawn): the default guard ends 28% of average-bot games at dawn (72% in The Vault), so **escape rate** stays the main measure.
+
+DDA calibration (escape % per level 1–5): novice 60/20/19/15/8, average 91/48/29/25/2, expert 98/57/52/37/2.
+
+| Thief | DDA off (Normal) | DDA on (games 51–200) | Level reached | Games in band |
+|---|---|---|---|---|
+| Novice | 19 ± 1 | 47 ± 1 | ~1.4 | 66% |
+| Average | 31 ± 1 | 50 ± 2 | ~1.4 | 61% |
+| Expert | 52 ± 2 | 48 ± 2 | ~3.6 | 58% |
 
 ---|---|---|---|---|
 | 1 | Mon 12 Oct – Sun 18 Oct | ~16 | Setup, redesign, environment, controls, bots | Playable heist; bots play headless; baseline table printed |
@@ -115,8 +124,8 @@ Missing any one of M1–M8 caps the marks for that criterion. These are never on
 - **Positions** are `(row, col)` with `(0, 0)` at the top-left.
 - **Turn-based.** One turn = the thief acts, then the guard senses, then the guard acts.
 - **Actions (both sides):** Up, Down, Left, Right, Wait. Moving into a wall leaves you in place (costs the guard −10 in training).
-- **Stealing:** stepping onto a gem picks it up. The thief needs **one** gem.
-- **Thief wins (escape):** reaching either exit while carrying a gem. Reaching an exit empty-handed does nothing.
+- **Stealing:** stepping onto a treasure picks it up. The thief needs **at least one** and may take more for more points.
+- **Thief wins (escape):** reaching either exit carrying at least one treasure; it scores their points. Reaching an exit empty-handed does nothing. Caught or dawn = 0 points.
 - **Guard wins (catch):** guard and thief on the same tile (either one can step onto the other).
 - **Dawn (timeout):** after 60 turns the heist has failed. Counts as "not escaped" for DDA; in training the guard gets no catch reward.
 - **Starts:** the thief starts at the entrance `S`. The guard starts at one of three posts `P`, chosen at random each game.
@@ -125,7 +134,7 @@ Missing any one of M1–M8 caps the marks for that criterion. These are never on
 - **Sight:** sees the thief if it is within `vision` steps (Manhattan distance) **and** no wall lies on the straight line between them.
 - **Hearing:** if not seen, hears the thief if it **moved** this turn and is within `hearing` steps, through walls. **Waiting is silent**, which gives a human player a real stealth tactic.
 - **Memory:** remembers the last tile where it saw or heard the thief; forgets it after searching that tile and finding nothing.
-- **Silent alarm:** knows when a gem has been taken (but not where the thief is).
+- **Silent alarm:** knows when a treasure has been taken (but not where the thief is).
 - **Floor plan:** knows the museum layout, like a real guard. It does **not** know the thief's true position unless it senses it.
 
 The thief (human or bot) sees the whole screen. This asymmetry is intentional and goes in the report: the player is a person looking at a game; the guard is an agent embedded in the world with limited senses.
@@ -144,6 +153,8 @@ P . . . . . . . P    . P . . . P . . .    P . . # P # . . P
 . # # . # . # # .    . # # . # . # # .    . # # . # . # # .
 X . . . # . . . X    X . . . # . . . X    G . . . # . . . G
 ```
+
+(Superseded on 28 Oct: the museums now hold 5 treasures plus statues and benches; see `layouts.py`.)
 
 | Museum | Floor tiles | Entrance → gems (steps) | Gem → nearest exit | Character |
 |---|---|---|---|---|
@@ -214,7 +225,7 @@ The state is built only from the guard's senses and its knowledge of the floor p
 |---|---|---|
 | **Thief cue** | SEES: first step on the shortest path to the thief (4) × distance bucket (4) = 16 · HEARS: rough direction of the footsteps (4) · REMEMBERS: first step toward the remembered spot (4) · NO CLUE (1) | 25 |
 | **Gem stolen?** (silent alarm) | no / yes | 2 |
-| **Likely target** | First step toward the place the thief is most likely heading (4 moves, or "already here") × distance bucket (4). The likely target is the gem (or, once a gem is stolen, the exit) closest to the thief's last known position, or to the entrance if there is no clue. | 20 |
+| **Likely target** | First step toward the place the thief is most likely heading (4 moves, or "already here") × distance bucket (4). The likely target is the treasure (or, once loot is taken, the exit) closest to the thief's last known position, or to the entrance if there is no clue. | 20 |
 | **Total** | 25 × 2 × 20 | **1,000 states** (× 5 actions = 5,000 Q-values) |
 
 Distance buckets: 0–1, 2–3, 4–6, 7+ steps.

@@ -83,6 +83,7 @@ class QGuard:
         self.use_memory = use_memory
         self.mistake_rate = mistake_rate
         self.last_state = None          # remembered for the on-screen explanation
+        self.last_action = None
         self.last_was_mistake = False
 
     def choose_move(self, game, rng):
@@ -90,9 +91,11 @@ class QGuard:
         self.last_state = encode_state(game, self.use_memory)
         self.last_was_mistake = rng.random() < self.mistake_rate
         if self.last_was_mistake:
-            return int(rng.integers(len(config.MOVES)))
-        row = self.q[self.last_state]
-        return int(rng.choice(np.flatnonzero(row == row.max())))
+            self.last_action = int(rng.integers(len(config.MOVES)))
+        else:
+            row = self.q[self.last_state]
+            self.last_action = int(rng.choice(np.flatnonzero(row == row.max())))
+        return self.last_action
 
 
 def make_guard(name, q_table_path=config.Q_TABLE_PATH):

@@ -1,0 +1,7 @@
+thief,dda,escape_mean,escape_std,games_in_band_pct,final_level
+novice,off,19.3,1.5,8.7,3.0
+novice,on,46.7,0.8,66.3,1.4
+average,off,31.1,1.3,36.7,3.0
+average,on,49.6,1.6,60.8,1.4
+expert,off,52.3,2.1,60.5,3.0
+expert,on,47.9,2.0,57.9,3.6

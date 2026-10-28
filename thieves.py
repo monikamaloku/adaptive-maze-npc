@@ -3,11 +3,13 @@ learn from, and so we can test difficulty against different skill levels.
 
 All thieves can see the whole screen, like a human player.
 - RandomThief: a random legal move every turn (sanity checks only).
-- novice:  heads for the nearest gem, then the nearest exit; 30% random moves;
-           ignores the guard.
-- average: same route choice, but steps around the guard; 10% random moves.
-- expert:  steps around the guard AND picks the gem/exit it can reach well
-           before the guard can; 5% random slips.
+- novice:  steals the nearest treasure, then runs for the nearest exit;
+           30% random moves; ignores the guard.
+- average: steals up to 2 treasures (the nearest ones), stepping around the
+           guard, and runs early if the guard gets close; 10% random moves.
+- expert:  steals up to 3, always choosing treasures and exits it can reach
+           well before the guard can, preferring the most valuable; stops
+           stealing as soon as the next one is not safe; 5% random slips.
 """
 
 import config
@@ -53,14 +55,16 @@ class RandomThief:
 
 
 class PlanningThief:
-    """Plans a route to a gem (then an exit). Settings decide how skilled it is."""
+    """Plans a route to treasures (then an exit). Settings decide how skilled it is."""
 
-    def __init__(self, name, noise, avoids_guard, picks_safe_target):
-        """noise = chance of a random move; the two flags switch on the skills."""
+    def __init__(self, name, noise, avoids_guard, picks_safe_target, greed):
+        """noise = chance of a random move; the two flags switch on the skills;
+        greed = the most treasures it will try to steal."""
         self.name = name
         self.noise = noise
         self.avoids_guard = avoids_guard
         self.picks_safe_target = picks_safe_target
+        self.greed = greed
 
     def choose_move(self, game, rng):
         """Random slip with probability noise, otherwise a planned step."""
@@ -73,8 +77,7 @@ class PlanningThief:
         return self.careful_step(game, target)
 
     def choose_target(self, game):
-        """Nearest gem (or exit, once carrying); the expert picks the safest one."""
-        targets = game.exits if game.carrying else game.gems
+        """The next treasure to steal, or an exit once the bag is full enough."""
 
         def my_steps(t):
             return game.distances_to(t).get(game.thief_pos, 99)
@@ -82,9 +85,27 @@ class PlanningThief:
         def margin(t):   # how many steps ahead of the guard I would arrive
             return game.distances_to(t).get(game.guard_pos, 99) - my_steps(t)
 
+        def value(t):
+            return config.TREASURES[game.layout.treasures[t]][1]
+
+        wants_more = game.treasures and len(game.loot) < self.greed
+        if wants_more and not game.carrying:            # must steal something first
+            if self.picks_safe_target:
+                safe = [t for t in game.treasures if margin(t) >= config.EXPERT_SAFETY_MARGIN]
+                if safe:
+                    return max(safe, key=lambda t: (value(t), -my_steps(t)))
+                return max(game.treasures, key=lambda t: (margin(t), -my_steps(t)))
+            return min(game.treasures, key=my_steps)
+        if wants_more and self.picks_safe_target:       # expert: one more, only if safe
+            safe = [t for t in game.treasures if margin(t) >= config.EXPERT_SAFETY_MARGIN]
+            if safe:
+                return max(safe, key=lambda t: (value(t), -my_steps(t)))
+        elif wants_more and self.avoids_guard:          # average: one more unless the guard is close
+            if game.distances_to(game.guard_pos).get(game.thief_pos, 99) > 3:
+                return min(game.treasures, key=my_steps)
         if self.picks_safe_target:
-            return max(targets, key=lambda t: (margin(t), -my_steps(t)))
-        return min(targets, key=my_steps)
+            return max(game.exits, key=lambda t: (margin(t), -my_steps(t)))
+        return min(game.exits, key=my_steps)
 
     def careful_step(self, game, target):
         """Shortest path that treats the guard and its neighbours as walls."""
@@ -105,9 +126,9 @@ def make_thief(name):
     if name == "random":
         return RandomThief()
     settings = {
-        "novice": (config.NOVICE_NOISE, False, False),
-        "average": (config.AVERAGE_NOISE, True, False),
-        "expert": (config.EXPERT_NOISE, True, True),
+        "novice": (config.NOVICE_NOISE, False, False, config.NOVICE_GREED),
+        "average": (config.AVERAGE_NOISE, True, False, config.AVERAGE_GREED),
+        "expert": (config.EXPERT_NOISE, True, True, config.EXPERT_GREED),
     }
     return PlanningThief(name, *settings[name])
 
