@@ -1,0 +1,5 @@
+session,game,player,guard,layout,dda,level,result,escaped,turns,items,points,escape_rate,level_after
+20261028_222236,1,human,q,Gallery,on,3,escaped,1,47,4,800,1.0,3
+20261028_222236,2,human,q,Gallery,on,3,escaped,1,32,1,100,1.0,3
+20261028_222236,3,human,q,Gallery,on,3,timeout,0,60,3,0,0.667,3
+20261028_222236,4,human,q,Gallery,on,3,escaped,1,56,5,1300,0.75,3
