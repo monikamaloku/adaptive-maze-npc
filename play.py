@@ -70,6 +70,7 @@ class Session:
         apply_level(self.game, self.guard, self.dda.params)
         self.game.reset(layout_name, self.rng)
         self.game.update_senses()
+        self.guard.last_state = None      # the panel shows "waiting" until the guard's first move
         self.result_recorded = False
 
     def play_turn(self, thief_action):
