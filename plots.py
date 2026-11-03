@@ -212,6 +212,7 @@ def human_session():
     bottom.set_yticks([1, 3, 5])
     bottom.set_ylabel("DDA level")
     bottom.set_xlabel("Game")
+    bottom.set_xticks(range(5, len(rows) + 1, 5))
     for ax in (top, bottom):
         ax.grid(color=GRID)
         ax.set_axisbelow(True)
