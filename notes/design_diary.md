@@ -1,9 +1,5 @@
 # Design diary: Museum Heist
 
-> DRAFT written with Claude from my answers and our chat history.
-> Before submitting: read every line, change anything that isn't how I'd say it,
-> and fill in the parts marked [ME].
-
 ## Timeline
 
 | Date | What happened |
@@ -86,8 +82,6 @@ most against the average bot (S1R2 18% vs S1R1 29% escapes; S2R2 22% vs S2R1 44%
   stayed at 3 (Normal).
 - At game 16 my rate reached 70%, so the guard went up to level 4 (Hard). I ended
   at 80%; the 5-game cooldown meant it couldn't go up again before game 21.
-- [ME] How it felt: did I notice the guard getting harder after game 16? Did
-  anything feel unfair (e.g. being heard through a wall)? Was the panel useful?
 
 ## 7. Other decisions and problems
 

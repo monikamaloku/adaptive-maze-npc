@@ -38,13 +38,11 @@ RUG_RED, RUG_BORDER = (128, 28, 36), (196, 150, 70)
 MOON = (150, 180, 255)
 OUTLINE = (14, 14, 20)
 FACE = 26                                                  # pixels of wall face shown below a wall top
-DARKNESS = (6, 10, 34, 150)
 PANEL_BG, PANEL_CARD, PANEL_LINE = (22, 22, 34), (34, 34, 50), (60, 60, 82)
 TEXT, TEXT_DIM, GOLD = (236, 234, 228), (160, 158, 172), (232, 186, 70)
 GLASS = (190, 225, 255, 70)
 RUBY, EMERALD, SAPPHIRE = (210, 40, 70), (40, 170, 110), (60, 110, 230)
-GEM_LIGHT, GEM_MID, GEM_DARK = (200, 245, 255), (90, 205, 240), (40, 120, 190)
-SKIN, SKIN_SHADE = (236, 196, 160), (206, 164, 128)
+SKIN = (236, 196, 160)
 SENSE_COLOURS = {"sees": (220, 60, 60), "hears": (235, 165, 40), "none": (90, 92, 110)}
 SENSE_LABELS = {"sees": "SEES THE THIEF", "hears": "HEARD FOOTSTEPS", "none": "SEARCHING"}
 LEVEL_COLOURS = [(70, 150, 90), (60, 130, 160), (44, 72, 150), (120, 60, 150), (170, 40, 50)]
@@ -91,7 +89,6 @@ class Renderer:
         self.buttons = {}                # clickable areas drawn this frame: name -> Rect
         self.vignette = self._make_vignette()
         self.moonlight = None
-        self.light_cache = {}            # lit-tile surfaces by brightness
 
     def _window_size(self):
         """Wider window when the reasoning panel is shown."""
@@ -373,14 +370,6 @@ class Renderer:
                   if 0 <= row + dr < config.GRID_SIZE and 0 <= col + dc < config.GRID_SIZE]
         return max(0.55, 0.8 * max(around, default=0.0))      # walls stay readable at night
 
-    def _light_surface(self, rgba):
-        """A tile-sized translucent surface of one colour (cached)."""
-        if rgba not in self.light_cache:
-            surface = pygame.Surface((C, C), pygame.SRCALPHA)
-            surface.fill(rgba)
-            self.light_cache[rgba] = surface
-        return self.light_cache[rgba]
-
     def _draw_treasures(self, game, now):
         """Vitrines, paintings and vases with their points; an empty case, bare easel
         or empty pedestal once stolen."""
@@ -456,16 +445,6 @@ class Renderer:
         pygame.draw.circle(surface, (220, 180, 140), (canvas.centerx, canvas.centery - round(2 * scale)),
                            max(2, round(5 * scale)))
 
-    def _gem_shape(self, surface, centre, r):
-        """A cut-diamond outline with light and dark facets."""
-        cx, cy = centre
-        belt = cy - round(r * 0.2)
-        top, left, right, bottom = (cx, cy - r), (cx - r, belt), (cx + r, belt), (cx, cy + r)
-        pygame.draw.polygon(surface, GEM_MID, [top, right, bottom, left])
-        pygame.draw.polygon(surface, GEM_LIGHT, [top, (cx, belt), left])
-        pygame.draw.polygon(surface, GEM_DARK, [(cx, belt), right, bottom])
-        pygame.draw.polygon(surface, (255, 255, 255), [top, right, bottom, left], 1)
-
     def _sparkle(self, surface, centre):
         """A small four-pointed twinkle."""
         x, y = centre
@@ -493,11 +472,6 @@ class Renderer:
         shadow = pygame.Surface((k(36), k(12)), pygame.SRCALPHA)
         pygame.draw.ellipse(shadow, (0, 0, 0, 110), (0, 0, k(36), k(12)))
         self.screen.blit(shadow, (x - k(18), y + k(15)))
-
-    def _draw_head(self, x, y):
-        """A round face, shared by both characters."""
-        pygame.draw.circle(self.screen, SKIN, (x, y - k(9)), k(10))
-        pygame.draw.circle(self.screen, SKIN_SHADE, (x, y - k(9)), k(10), 1)
 
     def _draw_thief(self, xy, loot, now):
         """Cat burglar: black outfit and balaclava, grey gloves; carries the loot once stolen."""

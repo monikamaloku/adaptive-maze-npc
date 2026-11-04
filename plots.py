@@ -5,7 +5,7 @@
 Fig A  learning curves (from train.py --all)
 Fig B  learned guard vs baseline guards (from evaluate.py --report)
 Fig C  difficulty adjustment over 200 games (from simulate_dda.py)
-Fig F  your own play session with DDA on (from the newest play log with a human player)
+Fig F  a human play session with DDA on (from the newest play log with a human player)
 Figs A-C come from bot opponents and Fig F from a human; each title says which.
 """
 

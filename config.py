@@ -1,7 +1,7 @@
 """Central settings for the Museum Heist project.
 
 Every number the game uses lives here, so nothing is hidden in the code
-("no magic numbers"). Later weeks add rewards, hyperparameters and DDA levels.
+("no magic numbers"): rules, rewards, hyperparameters and DDA levels.
 """
 
 # --- Grid ---
@@ -23,7 +23,7 @@ TREASURES = {"J": ("crown jewels", 500), "A": ("painting", 300), "V": ("vase", 1
 # --- Game length ---
 MAX_TURNS = 60           # "dawn": if the thief hasn't escaped by now, the heist fails
 
-# --- Guard senses (the "Normal" difficulty; DDA changes these in Week 3) ---
+# --- Guard senses (the "Normal" difficulty; DDA changes these per level) ---
 VISION_RADIUS = 4        # sees the thief within this many steps, if no wall is in the way
 HEARING_RADIUS = 3       # hears the thief moving within this many steps, even through walls
 

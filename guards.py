@@ -75,7 +75,7 @@ class QGuard:
     name = "q"
 
     def __init__(self, q_table_path=config.Q_TABLE_PATH, use_memory=True, mistake_rate=0.0):
-        """Load the table. mistake_rate = chance of a random action (used by DDA later)."""
+        """Load the table. mistake_rate = chance of a random action (set by DDA)."""
         if not Path(q_table_path).exists():
             raise FileNotFoundError(
                 f"No Q-table at {q_table_path}. Train one first: python train.py --make-default")

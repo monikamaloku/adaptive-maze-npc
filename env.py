@@ -222,7 +222,8 @@ def play_turn(game, thief_action, guard, rng, speed=1.0):
 
 
 def play_in_terminal():
-    """Play one game by typing w/a/s/d (or x to wait). The guard moves randomly for now."""
+    """Play one game by typing w/a/s/d (or x to wait). The guard moves at random
+    (a quick check of the rules; play.py is the real game)."""
     keys = {"w": 0, "s": 1, "a": 2, "d": 3, "x": 4}
     rng = np.random.default_rng()
     game = HeistGame("Gallery")
