@@ -82,6 +82,18 @@ most against the average bot (S1R2 18% vs S1R1 29% escapes; S2R2 22% vs S2R1 44%
   stayed at 3 (Normal).
 - At game 16 my rate reached 70%, so the guard went up to level 4 (Hard). I ended
   at 80%; the 5-game cooldown meant it couldn't go up again before game 21.
+- How it felt: the guard wasn't that witty at Normal. Sometimes I felt I had to let
+  it win, and sometimes it stayed in one place while I walked once or twice.
+- Why it waits: Wait is one of its five actions, and nothing forces it to move
+  (the thief can wait too). It learned that holding a corridor is often worth
+  more than walking around blindly, especially when it only has an old memory
+  of where I was. In tests it waits in about 16% of turns (24% when it only
+  remembers me). Some of those waits are smart ambushes, but some are a
+  limitation: its memory is a single tile, so it has no real search pattern.
+- Why not just train it longer: we tested a guard trained 3 times longer (120,000
+  games). It wasn't better against the bots, so training length isn't the
+  problem. It learned from bots only, and I play differently (silent waits,
+  baiting it). Raising the difficulty is DDA's job, and it did that at game 16.
 
 ## 7. Other decisions and problems
 

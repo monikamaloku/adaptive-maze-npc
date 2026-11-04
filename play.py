@@ -9,6 +9,8 @@ Examples (type these in the terminal):
 Every finished game is written to results/play_log_<date>_<time>.csv.
 In the game: Tab shows/hides the reasoning panel; + and - (or the buttons in
 the panel) set the difficulty by hand; M switches automatic difficulty on/off.
+After each finished game the next one is in the next museum (Gallery, Wings,
+Vault, then round again); keys 1/2/3 jump to a museum, and --same-museum keeps one.
 """
 
 import argparse
@@ -52,6 +54,7 @@ class Session:
         self.dda = DDAController(start_level=args.level)
         self.log = GameLog()
         self.delay_ms = args.delay
+        self.rotate = not args.same_museum   # next museum after each finished game
         self.renderer = Renderer()
         self.score = {"escaped": 0, "caught": 0, "timeout": 0}
         self.points = {"total": 0, "best": 0, "last": None}   # points banked by escaping
@@ -64,7 +67,12 @@ class Session:
         self.new_game(args.layout)
 
     def new_game(self, layout_name=None):
-        """Reset the board for the next game at the current difficulty level."""
+        """Reset the board for the next game at the current difficulty level.
+        After a finished game the next museum comes up (unless --same-museum);
+        restarting mid-game keeps the same museum."""
+        if layout_name is None and self.rotate and self.game.status != "running":
+            names = list(LAYOUTS)
+            layout_name = names[(names.index(self.game.layout.name) + 1) % len(names)]
         if self.pending_level is not None:
             self.dda.level, self.pending_level = self.pending_level, None
         apply_level(self.game, self.guard, self.dda.params)
@@ -222,6 +230,8 @@ def parse_args():
     default_guard = "q" if Path(config.Q_TABLE_PATH).exists() else "chase"
     parser.add_argument("--guard", choices=GUARD_NAMES, default=default_guard)
     parser.add_argument("--layout", choices=list(LAYOUTS), default="Gallery")
+    parser.add_argument("--same-museum", action="store_true",
+                        help="stay in one museum instead of moving to the next after each game")
     parser.add_argument("--no-dda", action="store_true", help="start with automatic difficulty off")
     parser.add_argument("--level", type=int, choices=range(1, len(config.DDA_LEVELS) + 1),
                         default=config.DDA_START_LEVEL, help="starting (or fixed) difficulty level 1-5")
