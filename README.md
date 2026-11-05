@@ -23,8 +23,8 @@ without retraining.
 Windows (PowerShell):
 
 ```
-git clone https://github.com/monikamaloku/museum-heist-rl.git
-cd museum-heist-rl
+git clone https://github.com/monikamaloku/adaptive-maze-npc.git
+cd adaptive-maze-npc
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -36,8 +36,8 @@ If PowerShell blocks the activation script, run
 macOS / Linux:
 
 ```
-git clone https://github.com/monikamaloku/museum-heist-rl.git
-cd museum-heist-rl
+git clone https://github.com/monikamaloku/adaptive-maze-npc.git
+cd adaptive-maze-npc
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
