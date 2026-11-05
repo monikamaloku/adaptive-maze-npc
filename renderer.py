@@ -680,10 +680,12 @@ class Renderer:
         lines = (["Arrows/WASD move · Space wait"] if human else ["Watching a bot play"])
         lines += ["+ / − difficulty · M auto on/off", "R restart · 1/2/3 museum",
                   "Tab guard's mind · Esc quit"]
-        card = self._card(top, min(12 + 18 * len(lines), MAZE_PX - top - 10))
-        y = card.top + 6
+        line_height = self.small.get_height() + 4            # measured, so it fits any system font
+        card = self._card(top, min(16 + line_height * len(lines), MAZE_PX - top - 10))
+        y = card.top + 8
         for line in lines:
-            y = self._text(line, (card.left + 12, y), self.small, TEXT_DIM) + 2
+            self._text(line, (card.left + 12, y), self.small, TEXT_DIM)
+            y += line_height
         return card.bottom
 
     # ------------------------------------------------------------ result
