@@ -1,4 +1,4 @@
-"""Check the difficulty ladder: thief escape rate at every fixed level (Task 3.1).
+"""Check the difficulty ladder: thief escape rate at every fixed level.
 
     python calibrate_dda.py
 

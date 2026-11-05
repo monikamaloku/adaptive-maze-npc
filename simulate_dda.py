@@ -1,4 +1,4 @@
-"""The adaptation experiment (E4): does DDA keep each thief type in the 40-60% band?
+"""The adaptation experiment: does DDA keep each thief type in the 40-60% band?
 
     python simulate_dda.py
 
