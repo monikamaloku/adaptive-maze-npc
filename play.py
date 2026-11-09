@@ -156,7 +156,9 @@ class Session:
         elif key in KEY_TO_LAYOUT:
             self.new_game(KEY_TO_LAYOUT[key])
         elif key in KEY_TO_ACTION and self.bot is None and self.game.status == "running":
-            self.play_turn(KEY_TO_ACTION[key])
+            action = KEY_TO_ACTION[key]
+            if action == config.WAIT or not self.game.move(self.game.thief_pos, action)[1]:
+                self.play_turn(action)      # walking into a wall or decoration is ignored: no turn used
         return True
 
     def update(self, now_ms):

@@ -1,0 +1,8 @@
+session,game,player,guard,layout,dda,level,result,escaped,turns,items,points,escape_rate,level_after
+20261109_171046,1,human,q,Gallery,on,3,escaped,1,32,2,200,1.0,3
+20261109_171046,2,human,q,Wings,on,3,timeout,0,60,1,0,0.5,3
+20261109_171046,3,human,q,Vault,on,3,escaped,1,35,2,400,0.667,3
+20261109_171046,4,human,q,Gallery,on,3,escaped,1,31,5,1300,0.75,3
+20261109_171046,5,human,q,Wings,on,3,caught,0,20,0,0,0.6,3
+20261109_171046,6,human,q,Vault,on,3,escaped,1,39,4,1200,0.667,3
+20261109_171046,7,human,q,Gallery,on,3,escaped,1,59,4,1000,0.714,3
