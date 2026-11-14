@@ -55,7 +55,8 @@ python play.py
 dawn (turn 60). Treasures are worth points: vase 100, painting 300, crown
 jewels 500. You only keep the points if you escape; if the guard catches you,
 you lose the whole bag. After each game the next museum comes up (Grand
-Gallery, Twin Wings, The Vault).
+Gallery, Twin Wings, The Vault). Walls, statues and benches block the way;
+pressing a move into them does nothing and costs no turn.
 
 **The guard** sees you within its vision radius unless a wall is in the way
 (lit tiles show what it can see), hears you move within its hearing radius,
@@ -67,7 +68,7 @@ and is alerted when a treasure is taken.
 | Key | Action |
 | --- | --- |
 | Arrow keys / WASD | Move |
-| Space | Wait (silent) |
+| Space | Wait (silent; uses up your turn) |
 | R | Next game (or restart the current one) |
 | 1 / 2 / 3 | Grand Gallery / Twin Wings / The Vault |
 | + / - (or the panel buttons) | Make the guard harder / easier (switches to Manual) |
