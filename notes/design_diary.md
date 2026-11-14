@@ -5,7 +5,7 @@
 | Date | What happened |
 |---|---|
 | 10–12 Oct | Set up Python, VS Code and the project. First version was a maze chase. |
-| 12 Oct | Switched from the maze chase to a museum heist (see 1). Built the rules, three museums, thief bots and hand-written baseline guards. |
+| 12 Oct | Switched from the maze chase to a museum heist (see 1). Defined the game rules, three museums, thief bot behaviours and baseline guard requirements. |
 | 25 Oct | Trained the learning guard (Q-learning), ran the ablation (S1/S2 × R1/R2) and the hyperparameter sweep. |
 | 26 Oct | Added difficulty adjustment (DDA), calibrated the level ladder, made the figures and the "how the guard thinks" panel. |
 | 28 Oct | Paris museum look; manual difficulty buttons; five treasures with points, statues and benches; all text in English. Re-tuned the museums and re-ran every experiment. |
