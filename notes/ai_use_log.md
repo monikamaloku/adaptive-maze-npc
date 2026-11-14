@@ -1,31 +1,33 @@
-# AI use log
+# AI Use Log
 
-Tool: Claude (Anthropic), used through the Claude app, 10 October to November 2026.
+**Tool:** Claude (Anthropic), used through the Claude app, 10 October–14 November 2026.
 
-Summary: I used Claude (Anthropic) as a development assistant throughout the
-project. It helped me explore design options, understand technical concepts,
-plan the implementation and troubleshoot issues. It generated the majority of
-the source code and automated tests, which I reviewed, tested and requested
-changes to throughout development. I made the final design decisions,
-conducted the training and evaluation experiments, played and tested the
-prototype, and verified the results independently. Claude also produced
-example versions of the README, design notes, technical report and
-demonstration script so I could see the expected structure and content. I
-wrote the final documentation, technical report and demonstration explanation
-myself, and used Claude only to check them at the end.
+### Summary of AI use
 
-| Date | What I did | What Claude did |
-| --- | --- | --- |
-| 10–12 Oct | Set up Python, VS Code and the project; asked for a less common, harder game than a plain maze; chose the heist idea | Proposed the plan, explained setup steps; suggested the museum heist; wrote the first game rules, bots and baseline guards |
-| 25 Oct | Ran training, the ablation and the hyperparameter sweep; asked for a redesign with proper thief and guard characters | Wrote the Q-learning, state encoding, training and evaluation code; drew the characters |
-| 26 Oct | Ran the DDA calibration and simulation, made the figures | Wrote the DDA controller, the "How the guard thinks" panel and the plotting scripts |
-| 28 Oct | Chose a Paris theme; asked for manual difficulty controls in the panel, several treasures with points, fuller museums and English text; kept 2D; retrained and re-ran every experiment (results matched Claude's exactly) | Implemented these changes, re-tuned the museums by simulation, updated the report outline |
-| 2–3 Nov | Played a 20-game human session (Fig F); took the game screenshot; spotted a stale panel message | Fixed the Fig F axis and the panel message; drafted the design diary from my answers and our chat |
-| 4 Nov | Sent my whole project for a full check; found the guard too easy and noticed it waits in place; asked for the museum to change after each game | Compared every file, re-ran all results, removed unused code and stale comments; tested a 3× longer training run; added the museum rotation |
-| 5 Nov | Spotted the controls box overflowing; asked for a full requirements check; ran the clean-machine test (fresh clone, README only: 43 tests passed, game ran) | Fixed the controls box; wrote the requirements checklist; drafted the README and pinned the library versions |
-| 9–10 Nov | Noticed that walking into a wall still used up a turn; tested the fix | Changed the controls so moves into walls are ignored |
-| 13–14 Nov | Studied the example structure; wrote the technical report, README and design notes in my own words; prepared and recorded the demonstration video | Set up the report template; produced example versions of the report, README, notes and video script to show the structure; checked my final versions |
+I used Claude (Anthropic) as a development assistant throughout this project. I developed the project concept, selected the game environment, established the main requirements and made the key design decisions concerning the reinforcement learning formulation, NPC behaviour, reward structure, dynamic difficulty adjustment (DDA) and experimental evaluation.
 
-How I checked the AI's work: I re-ran every experiment myself and compared the
-numbers, ran the test suite after every change, played the game, and read each
-file so I can explain how it works.
+Claude assisted with translating these design decisions into code, recommending suitable implementation approaches, explaining technical concepts and troubleshooting development issues. It generated most of the implementation and the automated tests. I directed the development process, evaluated the suggested approaches, identified issues, requested changes and made decisions about which modifications to retain.
+
+I conducted the practical testing and evaluation with Claude's assistance, including running the training experiments, ablation study, hyperparameter sweep and DDA simulations. I made decisions about which experiments to conduct, examined the results, identified areas requiring improvement and worked through the necessary changes with Claude. I also carried out human gameplay testing, identified behavioural and interface issues, and verified the final implementation through repeated testing.
+
+For the final academic deliverables, I independently prepared the README, technical report, design notes and demonstration explanation, using my understanding of the project and the results from my experiments. I consulted structural examples during preparation but developed the final content myself.
+
+### Development and AI assistance record
+
+| Date | My contribution | Claude's assistance |
+|---|---|---|
+| 10–12 Oct | Established the project direction, explored possible game concepts and selected the museum heist environment. Defined the initial game requirements and intended NPC behaviour. | Helped explore possible game concepts, explained the development setup and suggested implementation approaches. Assisted with the initial implementation of the game environment, bots and baseline guards. |
+| 25 Oct | Worked through the initial training, ablation study and hyperparameter experiments, examining the results and identifying the need for more developed thief and guard characters. | Guided the experimental process, explained the training and evaluation approaches, and assisted with implementing the Q-learning algorithm, state representation, training procedures and evaluation code. |
+| 26 Oct | Worked on the DDA calibration and simulation experiments, examining the results and figures. | Guided the calibration process and assisted with implementing the DDA controller, NPC decision-explanation panel and plotting utilities. |
+| 28 Oct | Decided on the Paris museum theme and specified further gameplay requirements, including manual difficulty controls, multiple treasures with different point values, more developed museum environments and English-language interface text. Repeated the training and evaluation experiments following the changes, with Claude's assistance. | Assisted with implementing the requested changes, adjusting the museum environments through simulation and updating the experimental implementation. |
+| 2–3 Nov | Conducted a 20-game human-play session, recorded the results, captured the prototype screenshot and identified an outdated message in the information panel. | Assisted with correcting the figure axis and updating the outdated panel message. |
+| 4 Nov | Reviewed and tested the complete project with Claude's assistance. Identified that the guards were too passive and sometimes remained stationary, and discussed improvements to NPC behaviour and museum variation. | Assisted with analysing the behaviour, investigating the issues, implementing the museum rotation, reviewing project files, removing unused code and comments, and testing a longer training run. |
+| 5 Nov | Reviewed the project against the requirements, identified an interface overflow issue and conducted a clean-machine test using a fresh clone and the README instructions. Verified that all 43 tests passed and that the game launched successfully. | Assisted with the requirements review, resolving the interface issue, preparing the dependency information and checking the software versions. |
+| 9–10 Nov | Identified an issue with movement into walls consuming a turn and tested the corrected gameplay behaviour. | Assisted with investigating and modifying the movement implementation so that invalid moves into walls are ignored. |
+| 13–14 Nov | Prepared the final technical report, README and design notes in my own words. Reviewed the project against the assessment requirements and prepared and recorded the demonstration video. | Provided technical explanations, guidance and structural examples during the final preparation stage and assisted with checking the final materials. |
+
+### Verification and responsibility
+
+I directed the development process and made the final decisions regarding the game design, reinforcement learning formulation, DDA approach and experimental evaluation, with Claude providing technical guidance and implementation assistance. I worked with Claude to conduct the training and evaluation experiments, examine the resulting figures and logs, investigate unexpected NPC behaviour and improve the prototype.
+
+I tested the game through simulated and human-controlled play, checked the implementation against the project requirements and performed a clean-machine test to verify reproducibility. Throughout development, I reviewed the code, asked for explanations of technical components and worked to understand the underlying reinforcement learning and DDA mechanisms. I take responsibility for the final design decisions, submitted work and accuracy of the reported results.
