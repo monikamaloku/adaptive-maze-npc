@@ -10,6 +10,8 @@
 | 26 Oct | Added difficulty adjustment (DDA), calibrated the level ladder, made the figures and the "how the guard thinks" panel. |
 | 28 Oct | Paris museum look; manual difficulty buttons; five treasures with points, statues and benches; all text in English. Re-tuned the museums and re-ran every experiment. |
 | 2–3 Nov | Played my 20-game human session (Fig F), took the game screenshot. |
+| 4–5 Nov | Checked the whole project against the requirements; added the museum rotation (the next museum after each game); fixed the controls box overflowing; wrote the README with pinned library versions; ran a clean-machine test from a fresh clone (43 tests passed, game ran). |
+| 9–10 Nov | Changed the controls so that pressing a move into a wall, statue or bench does nothing and costs the player no turn. |
 
 ## 1. Why a heist instead of a maze chase?
 
@@ -49,9 +51,12 @@ unfair and remove the stealth: hiding and waiting quietly would be pointless.
 | Event | Reward | Why |
 |---|---|---|
 | Every turn | −1 | Faster catches are better |
-| Walking into a wall | −10 | Don't waste moves |
+| Guard walks into a wall | −10 | Don't waste moves |
 | Catching the thief | +20 | The goal |
 | Thief escapes (R2) | −20 | Letting the thief go is bad |
+
+These rewards are only for the guard during training. The player (the thief) has
+no reward; it isn't learning.
 
 What went wrong with R1 (no escape penalty): the game ends when the thief escapes,
 so a quick escape also ends the −1 step penalties. That meant letting the thief go
@@ -107,4 +112,5 @@ most against the average bot (S1R2 18% vs S1R1 29% escapes; S2R2 22% vs S2R1 44%
 | Kept α = 0.1, γ = 0.95 | No value in the sweep beat the default by more than seed noise |
 | Escape rate as the main measure | The guard often holds a corridor until dawn (28% of games vs the average bot), so catch rate undersells it |
 | 2D instead of 3D | The spec rewards the AI, not graphics; 2D kept the focus on the guard |
+| Player moves into walls are ignored | A slip of the finger used to cost a turn and give the guard a free move. Now nothing happens. This is a fairness change for the human player; it didn't affect any results, because the bots never walk into walls |
 | Manual difficulty buttons (my idea) | Seeing "Normal" made me want to change it myself; Auto/Manual makes the DDA transparent to the player |
